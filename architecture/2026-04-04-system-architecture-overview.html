@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>2026-04-04-system-architecture-overview</title>
+  <style>
+    /* Default styles provided by pandoc.
+    ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+    */
+    html {
+      color: #1a1a1a;
+      background-color: #fdfdfd;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    @media print {
+      html {
+        background-color: white;
+      }
+      body {
+        background-color: transparent;
+        color: black;
+        font-size: 12pt;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a {
+      color: #1a1a1a;
+    }
+    a:visited {
+      color: #1a1a1a;
+    }
+    img {
+      max-width: 100%;
+    }
+    svg {
+      height: auto;
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid #e6e6e6;
+      color: #606060;
+    }
+    code {
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      border: none;
+      border-top: 1px solid #1a1a1a;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid #1a1a1a;
+      border-bottom: 1px solid #1a1a1a;
+    }
+    th {
+      border-top: 1px solid #1a1a1a;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+  </style>
+</head>
+<body>
+<h1 id="predicate-system-architecture-overview">Predicate System
+Architecture Overview</h1>
+<p>Audience: technical co-founder onboarding Date: 2026-04-04</p>
+<h2 id="executive-overview">1) Executive Overview</h2>
+<p>Predicate is a TypeScript monorepo for automated Polymarket trading
+workflows. Users define graph-based blueprints in the web app, deploy
+them via the API, and the runtime executes them by subscribing to live
+feeds, evaluating DAG nodes, producing order intents, running risk
+checks, and reconciling execution outcomes against Polymarket.</p>
+<p>The architecture is intentionally split into:</p>
+<ul>
+<li><code>apps/web</code>: TanStack Start + React UI for blueprint
+authoring, deployment, portfolio, and settings.</li>
+<li><code>apps/api</code>: Effect/Hono-style typed HTTP API + runtime
+engine + execution pipeline.</li>
+<li><code>apps/bot</code>: lightweight Telegram webhook service for
+account linking.</li>
+<li><code>packages/shared</code>: shared API contract, blueprint types,
+node registry, and DAG execution logic.</li>
+</ul>
+<pre class="text"><code>Diagram A: Monorepo topology
+
+                 +-------------------------------+
+                 |  pnpm/turbo monorepo         |
+                 +-------------------------------+
+                     |            |            |
+                     v            v            v
+              +-----------+  +-----------+  +----------------+
+              | apps/web  |  | apps/api  |  | apps/bot       |
+              | UI + SSR  |  | API+engine|  | Telegram webhook|
+              +-----------+  +-----------+  +----------------+
+                    \           /   ^              |
+                     \         /    |              |
+                      v       v     |              v
+                    +-------------------------------+
+                    | packages/shared               |
+                    | API contract + DAG/node types |
+                    +-------------------------------+</code></pre>
+<h2 id="runtime-system-context">2) Runtime System Context</h2>
+<p>The API runtime is the control plane and execution plane. It owns
+orchestrator registration, feed subscriptions, order intent processing,
+and reconciliation workers. Persistent state lives in Postgres, while
+market data and exchange state are pulled from Polymarket and related
+infra.</p>
+<pre class="text"><code>Diagram B: High-level system context
+
+  +----------------+       HTTPS/SSE       +-----------------------+
+  | Web Client     | &lt;-------------------&gt; | API (apps/api)        |
+  | TanStack/React |                       | Effect handlers/runtime|
+  +----------------+                       +-----------+-----------+
+                                                        |
+                                     SQL (Drizzle)      | ws/http/jsonrpc
+                                                        |
+                                       +----------------+----------------+
+                                       |                                 |
+                                       v                                 v
+                            +--------------------+            +-----------------------+
+                            | PostgreSQL         |            | External services     |
+                            | users/blueprints/  |            | - Polymarket CLOB/WS  |
+                            | orders/audit/etc.  |            | - RTDS crypto WS       |
+                            +--------------------+            | - Alchemy RPC          |
+                                                               +-----------------------+
+
+  +----------------------+       webhook       +---------------------------+
+  | Telegram             | &lt;-----------------&gt; | Bot service (apps/bot)    |
+  +----------------------+                     | links chat IDs via token   |
+                                               +---------------------------+</code></pre>
+<h2 id="api-runtime-internals">3) API + Runtime Internals</h2>
+<p>The server composes typed handlers from <code>packages/shared</code>
+API definitions. At startup, it restores running blueprints, resumes
+reconciliation, and starts periodic collectors.</p>
+<pre class="text"><code>Diagram C: API process internals
+
+ +---------------------------------------------------------------------+
+ | Node process (apps/api/src/server.ts)                               |
+ |                                                                     |
+ |  HttpApiBuilder + handler layers                                    |
+ |     |                                                               |
+ |     v                                                               |
+ |  +----------------------+      +--------------------------------+   |
+ |  | Route handlers       | ---&gt; | Runtime singleton             |   |
+ |  | auth/blueprints/...  |      | - Orchestrator               |   |
+ |  | health/ready/SSE     |      | - FeedBridge                 |   |
+ |  +----------------------+      | - EventBus                   |   |
+ |                                | - OrderIntentProcessor       |   |
+ |                                | - OrderExecutionReconciler   |   |
+ |                                +--------------------------------+   |
+ |                                                                     |
+ |  Background collectors:                                              |
+ |   - snapshot collector (portfolio history)                           |
+ |   - swap collector (USDC -&gt; USDC.e)                                  |
+ |   - deposit sync (Alchemy)                                           |
+ +---------------------------------------------------------------------+</code></pre>
+<h2 id="blueprint-evaluation-and-effect-emission">4) Blueprint
+Evaluation and Effect Emission</h2>
+<p>When a running blueprint receives a relevant tick, the orchestrator
+merges prior producer outputs, runs DAG evaluation
+(<code>runDAG</code>), persists node states, and emits effects. Consumer
+node outputs produce order intents.</p>
+<pre class="text"><code>Diagram D: Tick-to-effect pipeline
+
+ Market/Crypto Feed tick
+         |
+         v
+ +---------------------+
+ | FeedBridge          |
+ | source/key routing  |
+ +----------+----------+
+            |
+            v
+ +---------------------+       loads/saves       +----------------------+
+ | Orchestrator        | &lt;---------------------&gt; | StateStore (Postgres)|
+ | processTick/runDAG  |                         +----------------------+
+ +----------+----------+
+            |
+            v
+ +---------------------------+
+ | EffectHandler             |
+ | - audit log entries       |
+ | - event bus publish (SSE) |
+ | - create order_intent     |
+ +-------------+-------------+
+               |
+               v
+        +--------------+
+        | order_intents |
+        +--------------+</code></pre>
+<h2 id="order-lifecycle-and-reconciliation">5) Order Lifecycle and
+Reconciliation</h2>
+<p>Execution is deliberately two-stage: submission then reconciliation.
+The executor writes durable <code>order_execution_attempts</code>, and a
+runtime-owned reconciler polls remote status until terminal outcome.</p>
+<pre class="text"><code>Diagram E: Order lifecycle state machine
+
+ order_intents.status
+
+   pending
+     |
+     v
+  risk_check ----&gt; rejected
+     |
+     +----&gt; approved --(manual trigger)--&gt; executing
+     |                                       |
+     +----------------(auto if allowed)------+ 
+                                             v
+                                   order submitted
+                                             |
+                                             v
+                            order_execution_attempts.status
+                              submitting -&gt; reconciling
+                                   |             |
+                                   |             +------&gt; failed
+                                   |
+                                   +--------------------&gt; filled
+
+ terminal intent statuses: filled | failed | rejected</code></pre>
+<pre class="text"><code>Diagram F: Submission + reconciliation sequence
+
+Client/UI     API Handler     OrderProcessor     OrderExecutor      Reconciler      Polymarket
+   |              |                |                 |                  |               |
+   | deploy/rule  |                |                 |                  |               |
+   |-------------&gt;|                |                 |                  |               |
+   |              | intent created |                 |                  |               |
+   |              |---------------&gt;| enqueue         |                  |               |
+   |              |                |---------------&gt; | risk + submit     |               |
+   |              |                |                 |------------------&gt; | submit order  |
+   |              |                |                 | &lt;----------------- | orderId       |
+   |              |                |                 | write attempt=     |               |
+   |              |                |                 | reconciling        |               |
+   |              |                |                 |                  poll-------------&gt;|
+   |              |                |                 |                  &lt;-----------------|
+   |              |                |                 |                  filled/failed     |
+   |              |                |                 |                  update DB + SSE    |</code></pre>
+<h2 id="data-model-overview">6) Data Model Overview</h2>
+<p>The core transactional model is user-centric and audit-heavy.
+Blueprints and order intents are linked tightly, with append-like
+attempts for reconciliation history and explicit audit rows for
+traceability.</p>
+<pre class="text"><code>Diagram G: Core relational model (simplified ERD)
+
+ users (id)
+   |1
+   |----&lt; blueprints (id, user_id, definition, visual, status)
+   |           |
+   |           |1
+   |           |----&lt; order_intents (id, blueprint_id, user_id, status, token_id, amount)
+   |                        |
+   |                        |1
+   |                        |----&lt; order_execution_attempts (intent_id, attempt_number, status,
+   |                        |                               polymarket_order_id, lease fields)
+   |
+   |----&lt; audit_log (user_id, blueprint_id, event_type, payload)
+   |----1 risk_rules (user_id unique)
+   |----&lt; portfolio_snapshots (time series)
+   |----&lt; cash_flows (deposits/withdrawals)
+   |----&lt; telegram_link_tokens (short-lived connect flow)</code></pre>
+<h2 id="realtime-and-client-data-flow">7) Realtime and Client Data
+Flow</h2>
+<p>The frontend uses React Query and Effect-based typed API wrappers.
+Live runtime events stream over SSE per blueprint, with snapshot
+bootstrapping followed by incremental events.</p>
+<pre class="text"><code>Diagram H: Web client data flow
+
+ +-------------------------+
+ | React UI routes         |
+ | (TanStack Router/Start) |
+ +------------+------------+
+              |
+              v
+ +-------------------------+
+ | React Query hooks       |
+ | + Effect query bridge   |
+ +------------+------------+
+              |
+              v
+ +-------------------------+          +-----------------------+
+ | API client / typed API  |  HTTPS   | API handlers          |
+ | token via Privy getter  | -------&gt; | auth + domain routes  |
+ +-------------------------+          +-----------------------+
+
+ SSE channel per blueprint:
+   GET /api/blueprints/:id/stream
+      initial snapshot -&gt; event stream (node_fired/order_* / blueprint_*)</code></pre>
+<h2 id="startupreadinessoperations">8) Startup/Readiness/Operations</h2>
+<p>Startup order is explicit to avoid false readiness: bootstrap state
+transitions from pending -&gt; starting -&gt; ready/error, and
+<code>/ready</code> checks both runtime status and DB connectivity.</p>
+<pre class="text"><code>Diagram I: Startup and readiness flow
+
+Process start
+   |
+   v
+markRuntimeBootstrapStarted
+   |
+   v
+resumeRunningBlueprints()
+   |- reload running blueprints from DB
+   |- register orchestrator + feed subscriptions
+   |- resume reconciliation attempts
+   |- resume in-flight intents
+   v
+markRuntimeBootstrapSucceeded
+   |
+   +--&gt; start HTTP server + collectors
+   |
+   +--&gt; /health = liveness (cheap)
+   |
+   +--&gt; /ready = runtime ready + DB query succeeds</code></pre>
+<h2 id="deployment-shape-current">9) Deployment Shape (Current)</h2>
+<pre class="text"><code>Diagram J: Single-instance deployment (today)
+
+    [Web app process/CDN] -----&gt; [API process]
+                                     |
+                                     +--&gt; [PostgreSQL]
+                                     +--&gt; [Polymarket WS/CLOB]
+                                     +--&gt; [Alchemy]
+                                     +--&gt; [ClickHouse (optional)]
+
+    [Telegram] &lt;----webhook---- [Bot process] ----SQL----&gt; [PostgreSQL]
+
+Notes:
+- Current runtime model is single API instance with in-memory EventBus.
+- Reconciler uses DB-backed lease fields for safer recovery semantics.
+- Architecture leaves room for future queue/worker split.</code></pre>
+<h2 id="key-engineering-characteristics">10) Key Engineering
+Characteristics</h2>
+<ul>
+<li>Typed contract sharing across frontend/backend via
+<code>packages/shared</code> reduces drift.</li>
+<li>Runtime recovery exists for running blueprints and in-flight order
+processing.</li>
+<li>Execution pipeline favors durability and explicit reconciliation
+over optimistic fills.</li>
+<li>Audit-first behavior: most lifecycle transitions emit both DB audit
+rows and SSE events.</li>
+<li>Operationally simple today (single instance), but with clear seams
+for horizontalization later.</li>
+</ul>
+</body>
+</html>

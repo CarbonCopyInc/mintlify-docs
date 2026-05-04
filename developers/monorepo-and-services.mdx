@@ -1,0 +1,17 @@
+---
+title: "Monorepo and services"
+description: "Repository structure and primary runtime surfaces."
+---
+
+## Repository shape
+
+- `apps/web`: product UI and Studio
+- `apps/api`: typed API + runtime engine + execution pipeline
+- `apps/bot`: bot integration surface
+- `packages/shared`: shared contracts, node metadata, execution primitives
+
+## Documentation location
+
+Mintlify docs for this monorepo live in `/docs` with root config in `docs/docs.json`.
+
+For Mintlify monorepo deployment configuration, set the docs path to `/docs` in the Mintlify dashboard.

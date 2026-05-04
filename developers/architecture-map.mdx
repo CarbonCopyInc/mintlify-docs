@@ -1,0 +1,21 @@
+---
+title: "Architecture map"
+description: "High-level technical map of Blueprints runtime and data flow."
+---
+
+## Runtime topology
+
+- Web client communicates with API over HTTPS/SSE
+- API runtime owns orchestration, evaluation, execution, reconciliation
+- Postgres stores durable system-of-record state
+- External integrations provide market/execution interfaces
+
+## Internal runtime roles
+
+- **Orchestrator:** evaluates blueprint DAGs on feed ticks
+- **Feed bridge:** routes source events to subscribed blueprints
+- **Effect handler:** persists node effects and emits events
+- **Order processor/executor:** moves intents through risk to execution
+- **Reconciler:** drives remote order status to terminal outcomes
+
+For deeper historical context and diagrams, see [/architecture](/architecture).

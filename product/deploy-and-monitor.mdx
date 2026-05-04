@@ -1,0 +1,23 @@
+---
+title: "Deploy and monitor"
+description: "Runtime deployment lifecycle and production monitoring."
+---
+
+## Deployment lifecycle
+
+1. Select a validated strategy release
+2. Activate runtime rollout
+3. Start feed subscriptions + DAG evaluation
+4. Generate and process order intents
+
+## Runtime controls
+
+- Start/stop per active rollout
+- Reconcile pending execution after restart
+- Surface errors and terminal statuses for operator action
+
+## Monitoring signals
+
+- Runtime state of each blueprint
+- Order intent statuses (`pending`, `approved`, `executing`, `filled`, `failed`, `rejected`)
+- Reconciliation outcomes and failure reasons
